@@ -7,19 +7,22 @@ const scrypt = promisify(crypto.scrypt);
 
 const DURACION_MS = 8 * 60 * 60 * 1000;
 const LARGO_CLAVE = 64;
+// Costo recomendado por OWASP para scrypt. Usa 32 MB por intento, justo el tope
+// que Node trae por defecto, así que hay que ampliarlo.
+const COSTO = { N: 2 ** 15, r: 8, p: 3, maxmem: 64 * 1024 * 1024 };
 
 const hashDeToken = (token) =>
   crypto.createHash("sha256").update(token).digest("hex");
 
 async function cifrarClave(clave) {
   const sal = crypto.randomBytes(16).toString("hex");
-  const derivada = await scrypt(clave, sal, LARGO_CLAVE);
+  const derivada = await scrypt(clave, sal, LARGO_CLAVE, COSTO);
   return `${sal}:${derivada.toString("hex")}`;
 }
 
 async function claveCorrecta(clave, guardada) {
   const [sal, esperada] = guardada.split(":");
-  const derivada = await scrypt(clave, sal, LARGO_CLAVE);
+  const derivada = await scrypt(clave, sal, LARGO_CLAVE, COSTO);
   return crypto.timingSafeEqual(derivada, Buffer.from(esperada, "hex"));
 }
 

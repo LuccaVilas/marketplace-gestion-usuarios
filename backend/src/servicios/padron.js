@@ -34,7 +34,7 @@ function fuente(fecha) {
         PARTITION BY empleado_id ORDER BY version DESC
       ) AS puesto_en_historial
       FROM movimientos
-      WHERE fecha <= :corte
+      WHERE fecha <= $corte
     )
     WHERE puesto_en_historial = 1`;
 }
@@ -43,8 +43,9 @@ function fuente(fecha) {
 module.exports = function crearServicioPadron(base, { reloj }) {
   const { sequelize, Empleado, Movimiento } = base;
 
-  const consultar = (sql, replacements) =>
-    sequelize.query(sql, { type: QueryTypes.SELECT, replacements });
+  // Los valores viajan aparte del SQL: nunca forman parte del texto.
+  const consultar = (sql, bind) =>
+    sequelize.query(sql, { type: QueryTypes.SELECT, bind });
 
   /** Las fechas de hoy en adelante equivalen al padrón actual. */
   const fechaPasada = (fecha) =>
@@ -56,11 +57,11 @@ module.exports = function crearServicioPadron(base, { reloj }) {
 
     if (fecha) valores.corte = finDelDia(fecha);
     if (area) {
-      condiciones.push("area = :area");
+      condiciones.push("area = $area");
       valores.area = area;
     }
     if (estado !== "todos") {
-      condiciones.push("estado = :estado");
+      condiciones.push("estado = $estado");
       valores.estado = estado;
     }
     // Cada palabra debe aparecer, en cualquier orden: "ana perez" = "perez ana".
@@ -68,7 +69,7 @@ module.exports = function crearServicioPadron(base, { reloj }) {
       .split(/\s+/)
       .filter(Boolean);
     palabras.forEach((palabra, i) => {
-      condiciones.push(`instr(busqueda, :palabra${i}) > 0`);
+      condiciones.push(`instr(busqueda, $palabra${i}) > 0`);
       valores[`palabra${i}`] = palabra;
     });
 
@@ -107,7 +108,7 @@ module.exports = function crearServicioPadron(base, { reloj }) {
       consultar(
         `SELECT id, version, ${CAMPOS.join(", ")} ${desde}
          ORDER BY ${ORDENES[orden]} ${direccion}, busqueda, id
-         LIMIT :limite OFFSET :salto`,
+         LIMIT $limite OFFSET $salto`,
         { ...valores, limite: porPagina, salto: (pagina - 1) * porPagina },
       ),
     ]);
@@ -181,10 +182,10 @@ module.exports = function crearServicioPadron(base, { reloj }) {
       `SELECT m.id, m.empleado_id AS empleadoId, m.tipo, m.cambios, m.autor,
               m.fecha, e.nombre, e.apellido, e.legajo
        FROM movimientos m JOIN empleados e ON e.id = m.empleado_id
-       WHERE (:antesDe IS NULL OR m.id < :antesDe)
-         AND (:tipo IS NULL OR m.tipo = :tipo)
+       WHERE ($antesDe IS NULL OR m.id < $antesDe)
+         AND ($tipo IS NULL OR m.tipo = $tipo)
        ORDER BY m.id DESC
-       LIMIT :limite`,
+       LIMIT $limite`,
       { antesDe: antesDe ?? null, tipo: tipo ?? null, limite: limite + 1 },
     );
     const pagina = movimientos.slice(0, limite).map((movimiento) => ({

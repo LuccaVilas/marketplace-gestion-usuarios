@@ -45,7 +45,7 @@ const fecha = z.iso.date("Usá una fecha con el formato AAAA-MM-DD.");
 
 const filtros = {
   fecha: fecha.optional(),
-  buscar: z.string().trim().max(80).optional(),
+  buscar: z.string("Escribí un solo texto para buscar.").trim().max(80).optional(),
   area: area.optional(),
   estado: z.enum([...Object.values(ESTADOS), "todos"]).default(ESTADOS.ACTIVO),
 };

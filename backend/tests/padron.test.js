@@ -122,6 +122,7 @@ describe("búsqueda, orden y páginas", () => {
   test("trata los comodines de SQL como texto común", async () => {
     expect((await consultar({ buscar: "%" })).total).toBe(0);
     expect((await consultar({ buscar: "' OR 1=1 --" })).total).toBe(0);
+    expect((await consultar({ buscar: "\0" })).total).toBe(0);
   });
 
   test("ordena los apellidos con acento en su lugar", async () => {
