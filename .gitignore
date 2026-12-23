@@ -1,22 +1,18 @@
-# Excluyo las dependencias instaladas.
 node_modules/
+dist/
+coverage/
 
-# Excluyo las variables de entorno privadas.
+# Variables de entorno
 .env
 .env.*
 !.env.example
 
-# Excluyo la base de datos local.
+# Bases locales
+backend/datos/
 *.sqlite
 *.sqlite-*
 *.db
 
-# Excluyo los archivos generados al compilar.
-dist/
-
-# Excluyo registros de errores.
 *.log
-
-# Excluyo archivos temporales del sistema.
 .DS_Store
 Thumbs.db

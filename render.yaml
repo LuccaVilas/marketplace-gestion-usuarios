@@ -1,0 +1,20 @@
+# Publica la demostración en Render: un solo servicio con la API y la interfaz.
+# El plan gratuito no conserva archivos, así que en cada reinicio los datos
+# ficticios vuelven a su estado inicial.
+services:
+  - type: web
+    name: legajo
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/salud
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: PROXIES
+        value: "1"
+      - key: MODO_DEMO
+        value: "true"

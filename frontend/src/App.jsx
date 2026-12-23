@@ -1,34 +1,39 @@
-// Importo las herramientas para configurar las rutas.
-import { Routes, Route } from "react-router-dom";
-// Importo la página principal.
-import Dashboard from "./pages/Dashboard";
-// Importo la página de empleados.
-import Employees from "./pages/Employees";
-// Importo el menú lateral.
-import Sidebar from "./components/Sidebar";
+import { Route, Routes } from "react-router-dom";
+import Cabecera from "./componentes/Cabecera.jsx";
+import Actividad from "./paginas/Actividad.jsx";
+import Ingreso from "./paginas/Ingreso.jsx";
+import NoEncontrada from "./paginas/NoEncontrada.jsx";
+import Padron from "./paginas/Padron.jsx";
+import Persona from "./paginas/Persona.jsx";
+import { useSesion } from "./sesion.jsx";
 
-// Creo el componente principal.
-function App() {
-  // Muestro el menú lateral y las páginas del sistema.
-return (
-  <div className="app-layout">
-    {/* Muestro el menú lateral en todas las páginas. */}
-    <Sidebar />
+export default function App() {
+  const { cuenta } = useSesion();
 
-    {/* Defino el área de contenido principal. */}
-    <div className="app-content">
-      {/* Configuro las rutas de navegación. */}
-      <Routes>
-        {/* Muestro el Dashboard en la página principal. */}
-        <Route path="/" element={<Dashboard />} />
+  if (cuenta === undefined) {
+    return (
+      <p className="arranque" role="status">
+        Abriendo el padrón…
+      </p>
+    );
+  }
+  // El ingreso no cambia la dirección: al entrar se ve la página pedida.
+  if (cuenta === null) return <Ingreso />;
 
-        {/* Muestro la gestión de empleados. */}
-        <Route path="/empleados" element={<Employees />} />
-      </Routes>
-    </div>
-  </div>
-);
+  return (
+    <>
+      <a className="saltar" href="#contenido">
+        Ir al contenido
+      </a>
+      <Cabecera />
+      <main id="contenido" tabIndex={-1}>
+        <Routes>
+          <Route path="/" element={<Padron />} />
+          <Route path="/personas/:id" element={<Persona />} />
+          <Route path="/actividad" element={<Actividad />} />
+          <Route path="*" element={<NoEncontrada />} />
+        </Routes>
+      </main>
+    </>
+  );
 }
-
-// Exporto el componente principal.
-export default App;

@@ -1,25 +1,33 @@
-// Importo la aplicación Express.
-const app = require("./app");
+const crearApp = require("./app");
+const crearBase = require("./base");
+const configuracion = require("./configuracion");
+const { CUENTAS_DEMO, sembrar } = require("./demo/sembrar");
 
-// Importo la conexión con SQLite.
-const sequelize = require("./config/database");
+async function iniciar() {
+  const { archivoBase, modoDemo, puerto, ...opciones } = configuracion;
 
-// Importo el modelo para registrar la tabla.
-require("./models/User");
+  const base = crearBase(archivoBase);
+  await base.migrar();
+  if (modoDemo) await sembrar(base);
 
-// Defino el puerto del servidor.
-const PORT = 3000;
+  const servidor = crearApp(base, {
+    ...opciones,
+    cuentasDemo: modoDemo ? CUENTAS_DEMO : [],
+  }).listen(puerto, (error) => {
+    if (error) throw error;
+    console.log(`API disponible en http://localhost:${puerto}/api`);
+  });
 
-// Sincronizo la base de datos antes de iniciar.
-sequelize.sync()
-.then(() => {
-    // Inicio el servidor cuando SQLite está lista.
-    app.listen(PORT, () => {
-      // Confirmo que el servidor está funcionando.
-    console.log(`Servidor funcionando en http://localhost:${PORT}`);
-    });
-})
-.catch((error) => {
-    // Muestro el error si falla la inicialización.
-    console.error("Error al iniciar el servidor:", error);
+  // Termina los pedidos en curso antes de cerrar la base.
+  const cerrar = () => {
+    servidor.close(() => base.cerrar());
+    servidor.closeIdleConnections();
+  };
+  process.once("SIGINT", cerrar);
+  process.once("SIGTERM", cerrar);
+}
+
+iniciar().catch((error) => {
+  console.error("No se pudo iniciar el servidor:", error);
+  process.exitCode = 1;
 });
